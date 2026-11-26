@@ -36,6 +36,7 @@
   <button class="按钮 次" type="button" id="批量钮">批量重试待投</button>
 </section>
 <section class="卷"><div class="表绕"><table><thead><tr><th>尝试号</th><th>事件号</th><th>端点键</th><th>签名摘要</th><th>状态</th><th>响应码</th></tr></thead><tbody id="表"></tbody></table></div></section>
+<section class="卷"><h2 style="font-size:1rem;color:#1e3a5f;margin:0 0 8px">重试调度列（读升级后的现行码）</h2><div class="表绕"><table><thead><tr><th>死信号</th><th>事件号</th><th>原因码</th><th>码代</th><th>重试策略</th><th>调度口径</th><th>调度</th><th>允许重试</th></tr></thead><tbody id="调度表"></tbody></table></div></section>
 
   </main>
 
@@ -48,6 +49,13 @@ async function 刷表() {
     tr.children[4].appendChild(投递台.徽章(r.状态)); tb.appendChild(tr);
   }
 }
+async function 刷调度() {
+  const rows = await 投递台.getJSON('/api/重试/调度');
+  const tb = document.getElementById('调度表'); tb.innerHTML='';
+  for (const r of rows) {
+    tb.appendChild(投递台.行('<td>'+投递台.安全文本(r.死信号)+'</td><td>'+投递台.安全文本(r.事件号)+'</td><td>'+投递台.安全文本(r.原因码)+'</td><td>'+r.码代+'</td><td>'+投递台.安全文本(r.重试策略)+'</td><td>'+投递台.安全文本(r.调度口径)+'</td><td>'+投递台.安全文本(r.调度)+'</td><td>'+(r.允许重试?'是':'否')+'</td>'));
+  }
+}
 document.getElementById('投递钮').onclick = async () => {
   const 消息 = document.getElementById('消息');
   try {
@@ -56,15 +64,15 @@ document.getElementById('投递钮').onclick = async () => {
       强制失败: document.getElementById('强制失败').checked,
     });
     消息.textContent = JSON.stringify(rep);
-    await 刷表();
+    await 刷表(); await 刷调度();
   } catch (e) { 消息.textContent = e.message; }
 };
 document.getElementById('批量钮').onclick = async () => {
   const rep = await 投递台.postJSON('/api/投递/批量重试', {});
   document.getElementById('消息').textContent = '批量 '+rep.条数;
-  await 刷表();
+  await 刷表(); await 刷调度();
 };
-刷表();
+刷表(); 刷调度();
 </script>
 
 </body>

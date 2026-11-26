@@ -30,8 +30,10 @@
 
 <section class="卷">
   <button class="按钮" type="button" id="跑">跑互证</button>
+  <button class="按钮 次" type="button" id="对账">原因码对账</button>
   <pre id="出" class="说明"></pre>
 </section>
+<section class="卷"><h2 style="font-size:1rem;color:#1e3a5f;margin:0 0 8px">原因码对账（现行轨 vs 只读归档）</h2><div class="表绕"><table><thead><tr><th>事件号</th><th>轨</th><th>原因码</th><th>码代</th><th>是否现行</th><th>已升级</th><th>归类</th></tr></thead><tbody id="账表"></tbody></table></div></section>
 <section class="卷"><div class="表绕"><table><thead><tr><th>批次号</th><th>时刻</th><th>事件总数</th><th>已投递</th><th>死信</th><th>待投</th><th>对齐</th><th>说明</th></tr></thead><tbody id="表"></tbody></table></div></section>
 
   </main>
@@ -44,11 +46,26 @@ async function 刷表() {
     tb.appendChild(投递台.行('<td>'+r.批次号+'</td><td>'+投递台.安全文本(r.时刻)+'</td><td>'+r.事件总数+'</td><td>'+r.已投递数+'</td><td>'+r.死信数+'</td><td>'+r.待投数+'</td><td>'+(r.是否对齐?'是':'否')+'</td><td>'+投递台.安全文本(r.说明)+'</td>'));
   }
 }
+async function 刷对账() {
+  const d = await 投递台.getJSON('/api/原因码/对账');
+  const tb = document.getElementById('账表'); tb.innerHTML='';
+  for (const r of d.现行明细) {
+    tb.appendChild(投递台.行('<td>'+投递台.安全文本(r.事件号)+'</td><td>现行</td><td>'+投递台.安全文本(r.原因码)+'</td><td>'+r.码代+'</td><td>是</td><td>'+(r.已升级?'是':'否')+'</td><td>—</td>'));
+  }
+  for (const r of d.影子明细) {
+    tb.appendChild(投递台.行('<td>'+投递台.安全文本(r.事件号)+'</td><td>归档</td><td>'+投递台.安全文本(r.原因码)+'</td><td>'+r.码代+'</td><td>否</td><td>否</td><td>'+投递台.安全文本(r.归类)+'</td>'));
+  }
+  return d;
+}
 document.getElementById('跑').onclick = async () => {
   document.getElementById('出').textContent = JSON.stringify(await 投递台.postJSON('/api/互证/跑',{}), null, 2);
   await 刷表();
 };
-刷表();
+document.getElementById('对账').onclick = async () => {
+  const d = await 刷对账();
+  document.getElementById('出').textContent = '已升级 '+d.已升级+' · 旧码影子 '+d.旧码影子+' · 对齐 '+(d.是否对齐?'是':'否');
+};
+刷表(); 刷对账();
 </script>
 
 </body>

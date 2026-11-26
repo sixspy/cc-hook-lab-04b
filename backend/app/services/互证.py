@@ -1,6 +1,7 @@
 from __future__ import annotations
 from app.db import 连接
 from app.services.时间 import 此刻
+from app.services import 原因码
 
 
 def 跑一次() -> dict:
@@ -19,6 +20,7 @@ def 跑一次() -> dict:
             (t, 总, 已, 死, 待, 对齐, 说明),
         )
         conn.commit()
+        因 = 原因码.对账()
         return {
             "时刻": t,
             "事件总数": 总,
@@ -27,9 +29,15 @@ def 跑一次() -> dict:
             "待投数": 待,
             "死信匣待处置": 匣,
             "是否对齐": bool(对齐),
-            "是否全部对齐": bool(对齐),
+            "是否全部对齐": bool(对齐 and 因["是否对齐"]),
             "说明": 说明,
             "明细": {"总": 总, "已": 已, "死": 死, "待": 待, "匣": 匣},
+            "原因已升级": 因["已升级"],
+            "旧码影子": 因["旧码影子"],
+            "旧码未计入现行": True,
+            "原因对齐": 因["是否对齐"],
+            "原因现行计数": 因["原因现行计数"],
+            "原因说明": 因["说明"],
         }
     finally:
         conn.close()

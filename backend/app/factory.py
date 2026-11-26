@@ -4,7 +4,7 @@ from pathlib import Path
 from flask import Flask, jsonify, redirect, request, send_from_directory
 
 from app import seed
-from app.services import 会话, 入队, 投递, 死信, 重试, 互证, 端点, 夹具, 说明, 签名目录
+from app.services import 会话, 入队, 投递, 死信, 重试, 互证, 端点, 夹具, 说明, 签名目录, 原因码
 
 _STATIC = Path(__file__).resolve().parent / "static"
 
@@ -124,6 +124,27 @@ def create_app() -> Flask:
             return jsonify(死信.作废(body["事件号"], body.get("原因", "人工作废")))
         except (KeyError, ValueError) as e:
             return jsonify({"错误": str(e)}), 400
+
+    @app.post("/api/死信/原因升级")
+    def api_死信原因升级():
+        body = request.get_json(force=True, silent=True) or {}
+        try:
+            return jsonify(原因码.升级(
+                body["事件号"],
+                body["原因码"],
+                期望码代=body.get("码代"),
+                操作人=body.get("操作人") or 会话.当前用户() or "值班",
+            ))
+        except (KeyError, ValueError) as e:
+            return jsonify({"错误": str(e)}), 400
+
+    @app.get("/api/重试/调度")
+    def api_重试调度():
+        return jsonify(重试.调度列())
+
+    @app.get("/api/原因码/对账")
+    def api_原因码对账():
+        return jsonify(原因码.对账())
 
     @app.get("/api/端点")
     def api_端点():

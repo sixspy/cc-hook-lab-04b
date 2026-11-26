@@ -31,17 +31,31 @@
 <section class="卷">
   <label>事件号</label><input id="事件号"/>
   <button class="按钮" type="button" id="查">查询</button>
+  <div class="指标" id="原因卡"></div>
   <pre id="出" class="说明"></pre>
 </section>
 
   </main>
 
 <script>
+async function 查(事件号) {
+  const d = await 投递台.getJSON('/api/事件/'+encodeURIComponent(事件号));
+  const 卡 = document.getElementById('原因卡'); 卡.innerHTML='';
+  const c = d.原因码;
+  if (c) {
+    for (const [k,v] of [['当前原因码', c.原因码], ['码代', c.码代], ['重试策略', c.重试策略], ['页面文案', c.页面文案]]) {
+      const div = document.createElement('div'); div.className='卡';
+      div.innerHTML = '<small>'+投递台.安全文本(k)+'</small><b>'+投递台.安全文本(v)+'</b>';
+      卡.appendChild(div);
+    }
+  } else {
+    卡.innerHTML = '<div class="卡"><small>原因码</small><b>—</b></div>';
+  }
+  document.getElementById('出').textContent = JSON.stringify(d, null, 2);
+}
 document.getElementById('查').onclick = async () => {
-  try {
-    const id = document.getElementById('事件号').value;
-    document.getElementById('出').textContent = JSON.stringify(await 投递台.getJSON('/api/事件/'+encodeURIComponent(id)), null, 2);
-  } catch (e) { document.getElementById('出').textContent = e.message; }
+  try { await 查(document.getElementById('事件号').value); }
+  catch (e) { document.getElementById('出').textContent = e.message; }
 };
 </script>
 

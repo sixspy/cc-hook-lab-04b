@@ -57,7 +57,15 @@ def 投递一次(事件号: str, 强制失败: bool = False) -> dict:
         新失败 = 失败次数 + 1
         if 新失败 >= 最大:
             dl = f"DL-{uuid.uuid4().hex[:10]}"
-            if not conn.execute("SELECT 1 FROM 死信 WHERE 事件号=?", (事件号,)).fetchone():
+            既有 = conn.execute("SELECT 1 FROM 死信 WHERE 事件号=?", (事件号,)).fetchone()
+            if 既有:
+                # 重投后再次耗尽：死信行重新回待处置，码代与原因码保持现行轨不动，
+                # 否则该条会从重试调度列消失，事件死在死信而匣里查不到。
+                conn.execute(
+                    "UPDATE 死信 SET 失败次数=?, 末次原因=?, 状态=? WHERE 事件号=?",
+                    (新失败, "重试耗尽", "待处置", 事件号),
+                )
+            else:
                 conn.execute(
                     "INSERT INTO 死信(死信号,事件号,端点键,失败次数,末次原因,状态,入匣时) VALUES (?,?,?,?,?,?,?)",
                     (dl, 事件号, ev["端点键"], 新失败, "重试耗尽", "待处置", t),
